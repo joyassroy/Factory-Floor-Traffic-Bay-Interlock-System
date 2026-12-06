@@ -20,6 +20,8 @@ import {
 interface Props {
   junction: JunctionState;
   busy: boolean;
+  autoCrossEnabled: boolean;
+  onToggleAutoCross: (enabled: boolean) => void;
   onDispatchTelemetry: (params: {
     event_type: 'VEHICLE_ARRIVED' | 'VEHICLE_CLEARED';
     vehicle_id: string;
@@ -41,6 +43,8 @@ interface Props {
 export function OperatorPanel({
   junction,
   busy,
+  autoCrossEnabled,
+  onToggleAutoCross,
   onDispatchTelemetry,
   onOperatorCommand,
   onControllerAction,
@@ -173,6 +177,18 @@ export function OperatorPanel({
             <Siren size={16} aria-hidden="true" />
             Dispatch EMERGENCY Vehicle ({direction})
           </button>
+        </div>
+
+        <div className="auto-cross-row">
+          <input
+            id="auto-cross-toggle"
+            type="checkbox"
+            checked={autoCrossEnabled}
+            onChange={(e) => onToggleAutoCross(e.target.checked)}
+          />
+          <label htmlFor="auto-cross-toggle">
+            Auto-drive &amp; clear vehicles when signal turns GREEN (visual simulation)
+          </label>
         </div>
       </section>
 

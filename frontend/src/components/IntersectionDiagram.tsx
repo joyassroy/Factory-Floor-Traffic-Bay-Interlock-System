@@ -1,9 +1,15 @@
 import { AlertTriangle, Cpu, ShieldAlert, ShieldCheck, Siren, Timer } from 'lucide-react';
-import { Direction, JunctionState, QueuedVehicle, SignalColor } from '../types';
+import { Direction, JunctionState, QueuedVehicle, SignalColor, VehicleType } from '../types';
+
+export interface CrossingVehicle {
+  vehicle: QueuedVehicle;
+  startedAt: number;
+}
 
 interface Props {
   junction: JunctionState;
   nowMs: number;
+  crossingVehicles: CrossingVehicle[];
   onQuickClearVehicle: (vehicle: QueuedVehicle) => void;
   busy: boolean;
 }
@@ -23,6 +29,150 @@ function SignalBeacon({
       <span className="signal-beacon__label">
         {label}: <strong>{color}</strong>
       </span>
+    </div>
+  );
+}
+
+function TrafficLightHead({ color, label }: { color: SignalColor; label: string }) {
+  return (
+    <div className="traffic-head" aria-label={`${label} signal ${color}`}>
+      <span className={`traffic-lamp traffic-lamp--red ${color === 'RED' ? 'is-lit' : ''}`} />
+      <span className={`traffic-lamp traffic-lamp--yellow ${color === 'YELLOW' ? 'is-lit' : ''}`} />
+      <span className={`traffic-lamp traffic-lamp--green ${color === 'GREEN' ? 'is-lit' : ''}`} />
+    </div>
+  );
+}
+
+function vehicleGlyph(type: VehicleType): string {
+  switch (type) {
+    case 'EMERGENCY':
+      return '🚑';
+    case 'TRUCK':
+      return '🚛';
+    case 'FORKLIFT':
+      return '🚜';
+    case 'AGV':
+      return '🤖';
+    case 'EMPLOYEE_VEHICLE':
+      return '🚗';
+  }
+}
+
+function RoadwaySimulation({
+  junction,
+  crossingVehicles,
+}: {
+  junction: JunctionState;
+  crossingVehicles: CrossingVehicle[];
+}) {
+  const nsActual = junction.actual_signals.NS;
+  const ewActual = junction.actual_signals.EW;
+
+  const renderQueuedLane = (dir: Direction, signal: SignalColor) => {
+    const vehicles = junction.queues[dir];
+    return (
+      <div className={`road-queue road-queue--${dir.toLowerCase()}`}>
+        {vehicles.slice(0, 4).map((v, idx) => (
+          <div
+            key={v.vehicle_id}
+            className={`road-vehicle road-vehicle--${v.vehicle_type.toLowerCase()} ${
+              signal === 'GREEN' ? 'is-rolling' : 'is-waiting'
+            }`}
+            style={{ '--slot': idx } as React.CSSProperties}
+            title={`${v.vehicle_id} (${v.vehicle_type}) — ${
+              signal === 'GREEN' ? 'Proceeding through green corridor' : 'Waiting at stop line'
+            }`}
+          >
+            <span className="road-vehicle__icon" aria-hidden="true">
+              {vehicleGlyph(v.vehicle_type)}
+            </span>
+            <span className="road-vehicle__tag">{v.vehicle_id}</span>
+          </div>
+        ))}
+        {vehicles.length > 4 && (
+          <span className="road-queue__overflow">+{vehicles.length - 4} more</span>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="roadway-stage" role="img" aria-label="Live animated factory intersection roadway">
+      {/* Horizontal E-W Road */}
+      <div className={`road-arm road-arm--ew ${ewActual === 'GREEN' ? 'is-green-flow' : ''}`}>
+        <div className="road-centerline road-centerline--h" aria-hidden="true" />
+        {ewActual === 'GREEN' && (
+          <div className="flow-arrows flow-arrows--ew" aria-hidden="true">
+            <span>➜</span>
+            <span>➜</span>
+            <span>➜</span>
+          </div>
+        )}
+      </div>
+
+      {/* Vertical N-S Road */}
+      <div className={`road-arm road-arm--ns ${nsActual === 'GREEN' ? 'is-green-flow' : ''}`}>
+        <div className="road-centerline road-centerline--v" aria-hidden="true" />
+        {nsActual === 'GREEN' && (
+          <div className="flow-arrows flow-arrows--ns" aria-hidden="true">
+            <span>⬇</span>
+            <span>⬇</span>
+            <span>⬇</span>
+          </div>
+        )}
+      </div>
+
+      {/* Central Interlock Box */}
+      <div className="road-intersection-box">
+        <div className="stop-line stop-line--north" />
+        <div className="stop-line stop-line--south" />
+        <div className="stop-line stop-line--west" />
+        <div className="stop-line stop-line--east" />
+
+        <div className="box-status-label">
+          <span>{junction.active_corridor ? `${junction.active_corridor} OPEN` : 'ALL STOP'}</span>
+          <small>
+            N/S: {nsActual} · E/W: {ewActual}
+          </small>
+        </div>
+      </div>
+
+      {/* Traffic Signal Heads on corners */}
+      <div className="signal-mount signal-mount--north">
+        <span className="signal-mount__name">N</span>
+        <TrafficLightHead color={nsActual} label="North" />
+      </div>
+      <div className="signal-mount signal-mount--south">
+        <span className="signal-mount__name">S</span>
+        <TrafficLightHead color={nsActual} label="South" />
+      </div>
+      <div className="signal-mount signal-mount--west">
+        <span className="signal-mount__name">W</span>
+        <TrafficLightHead color={ewActual} label="West" />
+      </div>
+      <div className="signal-mount signal-mount--east">
+        <span className="signal-mount__name">E</span>
+        <TrafficLightHead color={ewActual} label="East" />
+      </div>
+
+      {/* Queued Vehicles at each approach */}
+      {renderQueuedLane('NORTH', nsActual)}
+      {renderQueuedLane('SOUTH', nsActual)}
+      {renderQueuedLane('WEST', ewActual)}
+      {renderQueuedLane('EAST', ewActual)}
+
+      {/* Vehicles actively driving across the intersection */}
+      {crossingVehicles.map(({ vehicle }) => (
+        <div
+          key={`cross-${vehicle.vehicle_id}`}
+          className={`crossing-vehicle crossing-vehicle--${vehicle.direction.toLowerCase()} road-vehicle--${vehicle.vehicle_type.toLowerCase()}`}
+        >
+          <span className="road-vehicle__icon" aria-hidden="true">
+            {vehicleGlyph(vehicle.vehicle_type)}
+          </span>
+          <span className="road-vehicle__tag">{vehicle.vehicle_id}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -73,7 +223,9 @@ function LaneQueueCard({
             {vehicles.map((v) => (
               <li key={v.vehicle_id} className={`vehicle-chip vehicle-chip--${v.vehicle_type.toLowerCase()}`}>
                 <span className="vehicle-chip__meta">
-                  <strong>{v.vehicle_id}</strong>
+                  <strong>
+                    {vehicleGlyph(v.vehicle_type)} {v.vehicle_id}
+                  </strong>
                   <small>{v.vehicle_type}</small>
                 </span>
                 <button
@@ -94,7 +246,13 @@ function LaneQueueCard({
   );
 }
 
-export function IntersectionDiagram({ junction, nowMs, onQuickClearVehicle, busy }: Props) {
+export function IntersectionDiagram({
+  junction,
+  nowMs,
+  crossingVehicles,
+  onQuickClearVehicle,
+  busy,
+}: Props) {
   const diverged =
     junction.desired_signals.NS !== junction.actual_signals.NS ||
     junction.desired_signals.EW !== junction.actual_signals.EW;
@@ -190,7 +348,10 @@ export function IntersectionDiagram({ junction, nowMs, onQuickClearVehicle, busy
         </div>
       )}
 
-      {/* Visual 4-way Junction Grid */}
+      {/* Live Animated 2D Roadway Visualization */}
+      <RoadwaySimulation junction={junction} crossingVehicles={crossingVehicles} />
+
+      {/* 4-Way Queue & Desired vs Actual Signal Matrix */}
       <div className="intersection-grid">
         <div className="intersection-grid__north">
           <LaneQueueCard

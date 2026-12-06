@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertOctagon,
   Plus,
@@ -22,7 +22,10 @@ import {
 } from './api/client';
 import { AuditLogPanel } from './components/AuditLogPanel';
 import { CreateJunctionDialog } from './components/CreateJunctionDialog';
-import { IntersectionDiagram } from './components/IntersectionDiagram';
+import {
+  CrossingVehicle,
+  IntersectionDiagram,
+} from './components/IntersectionDiagram';
 import { OperatorPanel } from './components/OperatorPanel';
 import {
   AuditLogEntry,
@@ -55,6 +58,22 @@ export function App() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [themeOverride, setThemeOverride] = useState<'auto' | 'dark' | 'light'>('auto');
+  const [autoCrossEnabled, setAutoCrossEnabled] = useState(true);
+  const [crossingVehicles, setCrossingVehicles] = useState<CrossingVehicle[]>([]);
+  const crossingInFlightRef = useRef(new Set<string>());
+
+  const triggerCrossingAnimation = useCallback((vehicle: QueuedVehicle) => {
+    const startedAt = Date.now();
+    setCrossingVehicles((prev) => {
+      if (prev.some((c) => c.vehicle.vehicle_id === vehicle.vehicle_id)) return prev;
+      return [...prev, { vehicle, startedAt }];
+    });
+    setTimeout(() => {
+      setCrossingVehicles((prev) =>
+        prev.filter((c) => c.vehicle.vehicle_id !== vehicle.vehicle_id),
+      );
+    }, 1150);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -215,42 +234,90 @@ export function App() {
     await loadHistory(created.junction_id, filters);
   };
 
-  const handleDispatchTelemetry = async (params: {
-    event_type: 'VEHICLE_ARRIVED' | 'VEHICLE_CLEARED';
-    vehicle_id: string;
-    vehicle_type: VehicleType;
-    direction: Direction;
-  }) => {
-    if (!activeJunction) return;
-    setBusy(true);
-    setErrorBanner(null);
-    try {
-      const res = await sendTelemetryEvent({
-        event_id: `evt-${crypto.randomUUID()}`,
-        junction_id: activeJunction.junction_id,
-        event_type: params.event_type,
-        vehicle_id: params.vehicle_id,
-        vehicle_type: params.vehicle_type,
-        direction: params.direction,
-        sequence_no: Date.now(),
-        timestamp: new Date().toISOString(),
-      });
-      setActiveJunction(res.junction);
-    } catch (err) {
-      handleApiError(err);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const handleDispatchTelemetry = useCallback(
+    async (params: {
+      event_type: 'VEHICLE_ARRIVED' | 'VEHICLE_CLEARED';
+      vehicle_id: string;
+      vehicle_type: VehicleType;
+      direction: Direction;
+    }) => {
+      if (!selectedId) return;
+      setBusy(true);
+      setErrorBanner(null);
+      try {
+        const res = await sendTelemetryEvent({
+          event_id: `evt-${crypto.randomUUID()}`,
+          junction_id: selectedId,
+          event_type: params.event_type,
+          vehicle_id: params.vehicle_id,
+          vehicle_type: params.vehicle_type,
+          direction: params.direction,
+          sequence_no: Date.now(),
+          timestamp: new Date().toISOString(),
+        });
+        setActiveJunction(res.junction);
+      } catch (err) {
+        handleApiError(err);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [handleApiError, selectedId],
+  );
 
-  const handleQuickClearVehicle = async (vehicle: QueuedVehicle) => {
-    await handleDispatchTelemetry({
-      event_type: 'VEHICLE_CLEARED',
-      vehicle_id: vehicle.vehicle_id,
-      vehicle_type: vehicle.vehicle_type,
-      direction: vehicle.direction,
-    });
-  };
+  const handleQuickClearVehicle = useCallback(
+    async (vehicle: QueuedVehicle) => {
+      if (crossingInFlightRef.current.has(vehicle.vehicle_id)) return;
+      crossingInFlightRef.current.add(vehicle.vehicle_id);
+      triggerCrossingAnimation(vehicle);
+      try {
+        await handleDispatchTelemetry({
+          event_type: 'VEHICLE_CLEARED',
+          vehicle_id: vehicle.vehicle_id,
+          vehicle_type: vehicle.vehicle_type,
+          direction: vehicle.direction,
+        });
+      } finally {
+        crossingInFlightRef.current.delete(vehicle.vehicle_id);
+      }
+    },
+    [handleDispatchTelemetry, triggerCrossingAnimation],
+  );
+
+  const greenCrossingCandidateId = (() => {
+    if (!autoCrossEnabled || !activeJunction) return null;
+    if (activeJunction.mode === 'DEGRADED' || activeJunction.transition) return null;
+    const greenDirs: Direction[] = [];
+    if (activeJunction.actual_signals.NS === 'GREEN') greenDirs.push('NORTH', 'SOUTH');
+    if (activeJunction.actual_signals.EW === 'GREEN') greenDirs.push('EAST', 'WEST');
+    if (greenDirs.length === 0) return null;
+
+    const candidates = greenDirs
+      .flatMap((dir) => activeJunction.queues[dir])
+      .filter((v) => !crossingInFlightRef.current.has(v.vehicle_id))
+      .sort((a, b) => a.arrived_at - b.arrived_at);
+    return candidates[0]?.vehicle_id ?? null;
+  })();
+
+  const activeJunctionRef = useRef(activeJunction);
+  activeJunctionRef.current = activeJunction;
+
+  // Visual auto-flow simulation: when signal is GREEN and auto-cross is enabled,
+  // vehicles smoothly cross the intersection one-by-one and dispatch VEHICLE_CLEARED.
+  useEffect(() => {
+    if (!greenCrossingCandidateId || !activeJunctionRef.current) return;
+    const target = (['NORTH', 'SOUTH', 'EAST', 'WEST'] as Direction[])
+      .flatMap((dir) => activeJunctionRef.current!.queues[dir])
+      .find((v) => v.vehicle_id === greenCrossingCandidateId);
+
+    if (!target) return;
+
+    const timer = setTimeout(() => {
+      void handleQuickClearVehicle(target);
+    }, 2200);
+
+    return () => clearTimeout(timer);
+  }, [greenCrossingCandidateId, handleQuickClearVehicle]);
 
   const handleOperatorCommand = async (params: {
     command_type: 'MANUAL_GREEN_REQUEST' | 'RETURN_TO_AUTOMATIC' | 'RESET_DEGRADED';
@@ -486,12 +553,15 @@ export function App() {
               <IntersectionDiagram
                 junction={activeJunction}
                 nowMs={nowMs}
+                crossingVehicles={crossingVehicles}
                 onQuickClearVehicle={handleQuickClearVehicle}
                 busy={busy}
               />
               <OperatorPanel
                 junction={activeJunction}
                 busy={busy}
+                autoCrossEnabled={autoCrossEnabled}
+                onToggleAutoCross={setAutoCrossEnabled}
                 onDispatchTelemetry={handleDispatchTelemetry}
                 onOperatorCommand={handleOperatorCommand}
                 onControllerAction={handleControllerAction}

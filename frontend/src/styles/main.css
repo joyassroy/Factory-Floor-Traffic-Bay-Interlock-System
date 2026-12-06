@@ -1028,3 +1028,354 @@ textarea:user-invalid {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================================
+   Live Animated 2D Intersection Roadway Simulation
+   ============================================================================ */
+.auto-cross-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  padding-block-start: 0.2rem;
+}
+
+.auto-cross-row input[type='checkbox'] {
+  inline-size: 16px;
+  block-size: 16px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.auto-cross-row label {
+  cursor: pointer;
+}
+
+.roadway-stage {
+  position: relative;
+  block-size: 320px;
+  inline-size: 100%;
+  border-radius: var(--radius-md);
+  background: light-dark(#e2e8f0, #0c121e);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  user-select: none;
+}
+
+.road-arm {
+  position: absolute;
+  background: light-dark(#334155, #1e293b);
+  transition: box-shadow 250ms ease, background-color 250ms ease;
+}
+
+.road-arm--ns {
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 112px;
+  transform: translateX(-50%);
+  border-inline: 2px solid light-dark(#64748b, #334155);
+}
+
+.road-arm--ew {
+  inset-inline: 0;
+  inset-block-start: 50%;
+  block-size: 112px;
+  transform: translateY(-50%);
+  border-block: 2px solid light-dark(#64748b, #334155);
+}
+
+.road-arm.is-green-flow {
+  background: light-dark(#2a3c4a, #172d2f);
+  box-shadow: inset 0 0 28px color-mix(in oklab, var(--sig-green) 24%, transparent);
+}
+
+.road-centerline {
+  position: absolute;
+  opacity: 0.45;
+}
+
+.road-centerline--v {
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 2px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(
+    to bottom,
+    #facc15 0 10px,
+    transparent 10px 20px
+  );
+}
+
+.road-centerline--h {
+  inset-inline: 0;
+  inset-block-start: 50%;
+  block-size: 2px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(
+    to right,
+    #facc15 0 10px,
+    transparent 10px 20px
+  );
+}
+
+.flow-arrows {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  color: var(--sig-green);
+  font-size: 1rem;
+  font-weight: 800;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.flow-arrows--ew {
+  inset-inline: 8%;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  animation: pulse-flow 1.2s ease-in-out infinite;
+}
+
+.flow-arrows--ns {
+  inset-block: 8%;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  animation: pulse-flow 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse-flow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+
+.road-intersection-box {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 112px;
+  block-size: 112px;
+  transform: translate(-50%, -50%);
+  background: light-dark(#273447, #162032);
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+
+.box-status-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.7);
+}
+
+.box-status-label small {
+  font-size: 0.6rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.stop-line {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.stop-line--north { inset-block-start: 0; inset-inline: 4px; block-size: 3px; }
+.stop-line--south { inset-block-end: 0; inset-inline: 4px; block-size: 3px; }
+.stop-line--west { inset-inline-start: 0; inset-block: 4px; inline-size: 3px; }
+.stop-line--east { inset-inline-end: 0; inset-block: 4px; inline-size: 3px; }
+
+/* Traffic Light Heads */
+.signal-mount {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.38rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.signal-mount__name {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.signal-mount--north { inset-block-start: calc(50% - 92px); inset-inline-start: calc(50% - 108px); }
+.signal-mount--south { inset-block-start: calc(50% + 62px); inset-inline-start: calc(50% + 62px); }
+.signal-mount--west { inset-block-start: calc(50% + 62px); inset-inline-start: calc(50% - 108px); }
+.signal-mount--east { inset-block-start: calc(50% - 92px); inset-inline-start: calc(50% + 62px); }
+
+.traffic-head {
+  display: flex;
+  gap: 3px;
+}
+
+.traffic-lamp {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  opacity: 0.22;
+  background: #64748b;
+}
+
+.traffic-lamp--red.is-lit {
+  opacity: 1;
+  background: var(--sig-red);
+  box-shadow: 0 0 8px var(--sig-red);
+}
+.traffic-lamp--yellow.is-lit {
+  opacity: 1;
+  background: var(--sig-yellow);
+  box-shadow: 0 0 8px var(--sig-yellow);
+}
+.traffic-lamp--green.is-lit {
+  opacity: 1;
+  background: var(--sig-green);
+  box-shadow: 0 0 8px var(--sig-green);
+}
+
+/* Queued Vehicles positioned on approach lanes */
+.road-queue {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.road-queue--north {
+  inset-block-end: calc(50% + 62px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  flex-direction: column-reverse;
+}
+
+.road-queue--south {
+  inset-block-start: calc(50% + 62px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+}
+
+.road-queue--west {
+  inset-inline-end: calc(50% + 62px);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  flex-direction: row-reverse;
+}
+
+.road-queue--east {
+  inset-inline-start: calc(50% + 62px);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  flex-direction: row;
+}
+
+.road-vehicle,
+.crossing-vehicle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #0f172a;
+  border: 2px solid #0284c7;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+
+.road-vehicle--emergency {
+  background: #ffe4e6;
+  color: #9f1239;
+  border-color: #e11d48;
+  animation: emergency-pulse 0.8s ease-in-out infinite;
+}
+
+.road-vehicle.is-rolling {
+  border-color: var(--sig-green);
+}
+
+@keyframes emergency-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.65); }
+  50% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); }
+}
+
+.road-queue__overflow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.85);
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-sm);
+}
+
+/* Crossing Animations */
+.crossing-vehicle {
+  position: absolute;
+  z-index: 6;
+  border-color: var(--sig-green);
+}
+
+.crossing-vehicle--north {
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  animation: cross-north-to-south 1.1s ease-in forwards;
+}
+
+.crossing-vehicle--south {
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  animation: cross-south-to-north 1.1s ease-in forwards;
+}
+
+.crossing-vehicle--west {
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  animation: cross-west-to-east 1.1s ease-in forwards;
+}
+
+.crossing-vehicle--east {
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  animation: cross-east-to-west 1.1s ease-in forwards;
+}
+
+@keyframes cross-north-to-south {
+  from { inset-block-start: 20%; opacity: 1; }
+  to { inset-block-start: 92%; opacity: 0.15; }
+}
+
+@keyframes cross-south-to-north {
+  from { inset-block-start: 75%; opacity: 1; }
+  to { inset-block-start: 4%; opacity: 0.15; }
+}
+
+@keyframes cross-west-to-east {
+  from { inset-inline-start: 22%; opacity: 1; }
+  to { inset-inline-start: 90%; opacity: 0.15; }
+}
+
+@keyframes cross-east-to-west {
+  from { inset-inline-start: 75%; opacity: 1; }
+  to { inset-inline-start: 5%; opacity: 0.15; }
+}
