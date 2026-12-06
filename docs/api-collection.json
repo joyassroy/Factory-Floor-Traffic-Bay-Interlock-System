@@ -1,0 +1,150 @@
+{
+  "info": {
+    "name": "CSI Smart Tech - Factory Floor Traffic & Bay Interlock API",
+    "_postman_id": "csi-smart-tech-interlock-v3",
+    "description": "REST and SSE endpoints for the Factory Floor Traffic & Bay Interlock System.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "junctionId", "value": "junction-a" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "List Junctions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/junctions"
+      }
+    },
+    {
+      "name": "Get Junction State",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/junctions/{{junctionId}}"
+      }
+    },
+    {
+      "name": "Create Junction (Junction B)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/junctions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"junction_id\": \"junction-b\",\n  \"name\": \"Junction B — Packaging & Dock Bay\",\n  \"description\": \"Secondary AGV corridor linking Line 2 and Loading Bay B.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Telemetry: Vehicle Arrived (Truck East)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-truck-101\",\n  \"junction_id\": \"junction-a\",\n  \"event_type\": \"VEHICLE_ARRIVED\",\n  \"vehicle_id\": \"TRK-101\",\n  \"vehicle_type\": \"TRUCK\",\n  \"direction\": \"EAST\",\n  \"sequence_no\": 1,\n  \"timestamp\": \"2026-12-06T12:00:00.000Z\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Telemetry: Emergency Arrived (West)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-emg-911\",\n  \"junction_id\": \"junction-a\",\n  \"event_type\": \"VEHICLE_ARRIVED\",\n  \"vehicle_id\": \"AMB-911\",\n  \"vehicle_type\": \"EMERGENCY\",\n  \"direction\": \"WEST\",\n  \"sequence_no\": 1,\n  \"timestamp\": \"2026-12-06T12:00:05.000Z\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Telemetry: Vehicle Cleared",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-truck-101-clear\",\n  \"junction_id\": \"junction-a\",\n  \"event_type\": \"VEHICLE_CLEARED\",\n  \"vehicle_id\": \"TRK-101\",\n  \"vehicle_type\": \"TRUCK\",\n  \"direction\": \"EAST\",\n  \"sequence_no\": 2,\n  \"timestamp\": \"2026-12-06T12:00:25.000Z\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Operator Command: Manual Green Request (E+W)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/junctions/{{junctionId}}/commands",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"command_type\": \"MANUAL_GREEN_REQUEST\",\n  \"corridor\": \"EW\",\n  \"operator_id\": \"supervisor-1\",\n  \"ttl_ms\": 45000\n}"
+        }
+      }
+    },
+    {
+      "name": "Operator Command: Return To Automatic",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/junctions/{{junctionId}}/commands",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"command_type\": \"RETURN_TO_AUTOMATIC\",\n  \"operator_id\": \"supervisor-1\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Operator Command: Reset Degraded Fault",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/junctions/{{junctionId}}/commands",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"command_type\": \"RESET_DEGRADED\",\n  \"operator_id\": \"supervisor-1\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Controller Simulation: NACK (Trigger Degraded)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/controller/ack",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"junction_id\": \"junction-a\",\n  \"status\": \"NACK\",\n  \"reason\": \"Simulated PLC relay mismatch\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Controller Simulation: Delayed ACK (Non-Blocking)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/controller/ack",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"junction_id\": \"junction-a\",\n  \"status\": \"ACK\",\n  \"delay_ms\": 1500\n}"
+        }
+      }
+    },
+    {
+      "name": "Get Filtered Audit History",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/junctions/{{junctionId}}/history?mode=EMERGENCY&limit=50"
+      }
+    }
+  ]
+}
