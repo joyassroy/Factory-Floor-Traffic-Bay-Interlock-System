@@ -38,6 +38,10 @@ Runs:
 - `backend/tests/concurrency.test.ts` — Concurrency race-condition burst, idempotency, out-of-order sequences, crash recovery, and immutable SQLite audit log triggers.
 - `backend/tests/api.test.ts` — Full REST API validation and integration tests.
 
+### 4. Production Deployment (Render Backend + Vercel Frontend)
+- **Backend (`backend/`) on Render:** Deploy via `render.yaml` (Blueprint) or manually with Root Directory `backend`, Build Command `npm install && npm run build`, Start Command `npm start`, Node `24` (`node:sqlite`), Health Check `/api/health`, and `CORS_ORIGIN` set to your Vercel URL (comma-separated origins supported).
+- **Frontend (`frontend/`) on Vercel:** Import the repository with Root Directory `frontend` (Vite preset, Output `dist`, SPA rewrites via `frontend/vercel.json`), and set `VITE_API_BASE_URL` to your Render backend URL.
+
 ---
 
 ## Mandatory Assessment Documentation

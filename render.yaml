@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: factory-interlock-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: DB_DIALECT
+        value: sqlite
+      - key: SQLITE_PATH
+        value: ./data/interlock.db
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: YELLOW_DURATION_MS
+        value: "5000"
+      - key: ALL_RED_DURATION_MS
+        value: "2000"
+      - key: MIN_GREEN_DURATION_MS
+        value: "6000"
+      - key: CONTROLLER_ACK_TIMEOUT_MS
+        value: "3000"
+      - key: MANUAL_OVERRIDE_TTL_MS
+        value: "45000"
+      - key: STARVATION_THRESHOLD_MS
+        value: "20000"

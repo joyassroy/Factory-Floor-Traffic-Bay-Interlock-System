@@ -32,8 +32,45 @@ export async function createInterlockApp(
   await coordinator.bootstrap();
 
   const app = express();
-  app.use(cors({ origin: config.corsOrigin === '*' ? true : config.corsOrigin }));
+
+  const corsOriginConfig = (() => {
+    const raw = config.corsOrigin.trim();
+    if (!raw || raw === '*') return true;
+    const allowed = raw
+      .split(',')
+      .map((s) => s.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
+    return (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const normalized = origin.replace(/\/+$/, '');
+      const isAllowed = allowed.some((pattern) => {
+        if (pattern === '*') return true;
+        if (pattern.startsWith('*.')) {
+          return normalized.endsWith(pattern.slice(1));
+        }
+        return normalized === pattern;
+      });
+      callback(null, isAllowed);
+    };
+  })();
+
+  app.use(cors({ origin: corsOriginConfig }));
   app.use(express.json({ limit: '256kb' }));
+
+  app.get('/', (_req, res) => {
+    res.json({
+      service: 'Factory Floor Traffic & Bay Interlock API',
+      status: 'ok',
+      health: '/api/health',
+      junctions: '/api/junctions',
+    });
+  });
 
   app.use('/api', createApiRouter(coordinator, sse));
 
