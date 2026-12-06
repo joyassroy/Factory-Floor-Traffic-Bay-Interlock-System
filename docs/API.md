@@ -1,6 +1,9 @@
 # API Specification — Factory Floor Traffic & Bay Interlock System
 
-Base URL: `http://localhost:4000/api`
+- **Local Base URL:** `http://localhost:4000/api`
+- **Live Production Base URL (Render):** `https://factory-floor-traffic-bay-interlock.onrender.com/api`
+- **Postman Collection (Importable JSON):** [`docs/api-collection.json`](https://github.com/joyassroy/Factory-Floor-Traffic-Bay-Interlock-System/blob/main/docs/api-collection.json) ([Raw JSON](https://raw.githubusercontent.com/joyassroy/Factory-Floor-Traffic-Bay-Interlock-System/main/docs/api-collection.json))
+- **Live Operator Console:** https://factory-floor-traffic-control-syste-snowy.vercel.app/
 
 ---
 

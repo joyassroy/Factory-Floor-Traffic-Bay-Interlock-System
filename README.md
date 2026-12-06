@@ -6,6 +6,17 @@ An event-driven, safety-critical **Factory Logistics & Bay Interlock System** co
 
 ---
 
+## Live Deployment & Submission Links
+
+- **Live Operator Console (Vercel):** https://factory-floor-traffic-control-syste-snowy.vercel.app/
+- **Live Backend API (Render):** https://factory-floor-traffic-bay-interlock.onrender.com/api/health
+- **API Documentation:** [docs/API.md](https://github.com/joyassroy/Factory-Floor-Traffic-Bay-Interlock-System/blob/main/docs/API.md)
+- **Postman Collection (v2.1 JSON):** [docs/api-collection.json](https://github.com/joyassroy/Factory-Floor-Traffic-Bay-Interlock-System/blob/main/docs/api-collection.json)
+
+> *Note: The backend is hosted on Render's free tier; initial request after idle sleep may take ~30–50 seconds to cold-start.*
+
+---
+
 ## Quick Start
 
 ### Prerequisites
