@@ -113,6 +113,7 @@ code,
   min-block-size: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
 
 .topbar {
@@ -120,8 +121,8 @@ code,
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.9rem 1.5rem;
+  gap: 0.85rem 1rem;
+  padding: 0.85rem 1.25rem;
   background: var(--bg-panel);
   border-block-end: 1px solid var(--border-subtle);
 }
@@ -131,6 +132,7 @@ code,
   align-items: center;
   gap: 0.85rem;
   min-inline-size: 0;
+  flex: 1 1 260px;
 }
 
 .brand-mark {
@@ -147,7 +149,7 @@ code,
 
 .topbar__title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: clamp(0.98rem, 2.5vw, 1.15rem);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -162,7 +164,9 @@ code,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
+  max-inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .invariant-pill,
@@ -198,8 +202,19 @@ code,
 
 .junction-switcher {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex: 1 1 auto;
+}
+
+.junction-switcher select {
+  flex: 1 1 180px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  text-overflow: ellipsis;
 }
 
 .console-main {
@@ -207,10 +222,30 @@ code,
   inline-size: 100%;
   max-inline-size: 1560px;
   margin-inline: auto;
-  padding: 1.25rem 1.5rem 2.5rem;
+  padding: 1rem 1.25rem 2.5rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.15rem;
+}
+
+@media (width < 600px) {
+  .topbar {
+    padding: 0.75rem 0.85rem;
+  }
+
+  .console-main {
+    padding: 0.75rem 0.75rem 2rem;
+    gap: 0.9rem;
+  }
+
+  .panel {
+    padding: 0.9rem;
+  }
+
+  .invariant-pill {
+    font-size: 0.72rem;
+    white-space: normal;
+  }
 }
 
 .console-grid {
@@ -262,16 +297,20 @@ code,
 .banner,
 .inline-alert {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem;
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);
   font-size: 0.86rem;
   border: 1px solid transparent;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .banner__content {
-  flex: 1;
+  flex: 1 1 200px;
+  min-inline-size: 0;
 }
 
 .banner--danger,
@@ -362,8 +401,10 @@ code,
 
 .transition-bar__top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.4rem;
   font-size: 0.82rem;
 }
 
@@ -629,7 +670,7 @@ code,
 /* Score Strip */
 .score-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 0.75rem;
 }
 
@@ -726,6 +767,9 @@ textarea {
   font-size: max(0.88rem, 14px);
   padding: 0.5rem 0.65rem;
   min-block-size: 38px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: var(--bg-panel);
@@ -747,6 +791,12 @@ textarea:user-invalid {
 
 .button-grid--4 {
   grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+}
+
+@media (width < 460px) {
+  .button-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .btn {
@@ -849,7 +899,7 @@ textarea:user-invalid {
 /* Filter Bar & Responsive Table */
 .filter-bar {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 0.75rem;
   align-items: end;
 }
@@ -947,9 +997,25 @@ textarea:user-invalid {
   }
 
   .audit-table tr {
-    margin-block-end: 0.75rem;
-    border-block-end: 2px solid var(--border-strong);
-    padding: 0.4rem 0;
+    margin: 0.55rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    padding: 0.4rem 0.65rem;
+  }
+
+  .audit-table tbody th {
+    padding: 0.3rem 0 0.45rem;
+    border-block-end: 1px solid var(--border-strong);
+    margin-block-end: 0.35rem;
+    font-size: 0.78rem;
+  }
+
+  .audit-table td {
+    padding: 0.25rem 0;
+    border-block-end: none;
+    max-inline-size: none;
+    overflow-wrap: anywhere;
   }
 
   .audit-table td::before {
@@ -1378,4 +1444,86 @@ textarea:user-invalid {
 @keyframes cross-east-to-west {
   from { inset-inline-start: 75%; opacity: 1; }
   to { inset-inline-start: 5%; opacity: 0.15; }
+}
+
+@media (width < 600px) {
+  .roadway-stage {
+    block-size: 270px;
+  }
+
+  .road-arm--ns {
+    inline-size: 84px;
+  }
+
+  .road-arm--ew {
+    block-size: 84px;
+  }
+
+  .road-intersection-box {
+    inline-size: 84px;
+    block-size: 84px;
+  }
+
+  .box-status-label {
+    font-size: 0.62rem;
+    padding: 0.18rem;
+  }
+
+  .box-status-label small {
+    font-size: 0.54rem;
+  }
+
+  .signal-mount {
+    padding: 0.16rem 0.28rem;
+    gap: 0.2rem;
+  }
+
+  .signal-mount__name {
+    font-size: 0.62rem;
+  }
+
+  .traffic-lamp {
+    inline-size: 7px;
+    block-size: 7px;
+  }
+
+  .signal-mount--north { inset-block-start: calc(50% - 74px); inset-inline-start: calc(50% - 92px); }
+  .signal-mount--south { inset-block-start: calc(50% + 48px); inset-inline-start: calc(50% + 46px); }
+  .signal-mount--west { inset-block-start: calc(50% + 48px); inset-inline-start: calc(50% - 92px); }
+  .signal-mount--east { inset-block-start: calc(50% - 74px); inset-inline-start: calc(50% + 46px); }
+
+  .road-queue--north {
+    inset-block-end: calc(50% + 48px);
+    max-block-size: calc(50% - 52px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .road-queue--south {
+    inset-block-start: calc(50% + 48px);
+    max-block-size: calc(50% - 52px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .road-queue--west {
+    inset-inline-end: calc(50% + 48px);
+    max-inline-size: calc(50% - 52px);
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .road-queue--east {
+    inset-inline-start: calc(50% + 48px);
+    max-inline-size: calc(50% - 52px);
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .road-vehicle,
+  .crossing-vehicle {
+    font-size: 0.62rem;
+    padding: 0.14rem 0.35rem;
+    gap: 0.2rem;
+  }
 }
